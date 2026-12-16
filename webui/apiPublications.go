@@ -38,12 +38,12 @@ func apiPublications(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasPrefix(page, "wol-") && studyCode.MatchString(code) && string(helpers.Get("lang")) == "T" {
-		body, err := studyArticle(code,page)
+		body, err := studyArticle(code, page)
 		if err != nil {
-			unavailable(w,err)
+			unavailable(w, err)
 			return
 		}
-		respond(w,map[string]string{"body":body})
+		respond(w, map[string]string{"body": body})
 		return
 	}
 	dir, err := bookPath(code)
@@ -106,7 +106,7 @@ func safeChapter(src io.Reader, code, page string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return safeContent(doc,code,page,false)
+	return safeContent(doc, code, page, false)
 }
 
 func safeContent(doc *html.Node, code, page string, study bool) (string, error) {
@@ -124,7 +124,7 @@ func safeContent(doc *html.Node, code, page string, study bool) (string, error) 
 			return nil
 		}
 		tag := n.Data
-		if study && (hasClass(n,"gen-field") || hasClass(n,"dc-screenReaderText") || attr(n,"aria-hidden")=="true") {
+		if study && (hasClass(n, "gen-field") || hasClass(n, "dc-screenReaderText") || attr(n, "aria-hidden") == "true") {
 			return nil
 		}
 		switch tag {
@@ -135,8 +135,8 @@ func safeContent(doc *html.Node, code, page string, study bool) (string, error) 
 			return nil
 		case "img":
 			if study {
-				if m:=wolImage.FindStringSubmatch(attr(n,"src")); m!=nil {
-					out.WriteString(`<img loading="lazy" src="/api/study-images/`+m[1]+`" alt="`+html.EscapeString(attr(n,"alt"))+`">`)
+				if m := wolImage.FindStringSubmatch(attr(n, "src")); m != nil {
+					out.WriteString(`<img loading="lazy" src="/api/study-images/` + m[1] + `" alt="` + html.EscapeString(attr(n, "alt")) + `">`)
 				}
 				return nil
 			}
