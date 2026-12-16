@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>JW Study · Início</title>
   <link rel="stylesheet" href="/static/styles.css">
-  <script defer src="/static/app.js?v=202612-study"></script>
+  <script defer src="/static/app.js?v=202612-local"></script>
 </head>
 <body>
   <header class="top">
@@ -26,13 +26,15 @@
       <div class="daily">
         <div class="eyebrow" data-icon="sun">Texto diário</div>
         <blockquote id="verse" aria-live="polite">Carregando o texto diário…</blockquote>
-        <a id="more" class="action" target="_blank" rel="noopener noreferrer" hidden>Ler comentário <span aria-hidden="true">↗</span></a>
+        <button id="more" class="action" aria-expanded="false" aria-controls="dailyComment" hidden>Ler comentário</button>
+        <a id="dailyBook" class="action" hidden>Abrir publicação anual</a>
       </div>
+      <div id="dailyComment" hidden></div>
       <div class="heading"><h2>Na biblioteca</h2><a href="#library" class="all">Ver publicações <span>→</span></a></div>
       <div class="shelf">
-        <a class="book" href="#read/nwt/biblebooknav.xhtml"><span class="cover bible">BÍBLIA<br>SAGRADA</span><div><small>Bíblia</small><h3>Tradução do Novo Mundo</h3></div></a>
-        <a class="book" href="#read/lff"><span class="cover course">SEJA FELIZ<br>PARA SEMPRE!</span><div><small>Curso da Bíblia</small><h3>Seja Feliz para Sempre!</h3></div></a>
-        <a class="book" id="magazine"><span class="cover watch">A SENTINELA</span><div><small>Edição de estudo</small><h3>A Sentinela</h3><span id="month"></span></div></a>
+        <a class="book" href="#read/nwt/biblebooknav.xhtml"><img class="thumbnail" src="/static/nwt.jpg" width="150" height="150" alt=""><div><small>Bíblia</small><h3>Tradução do Novo Mundo</h3></div></a>
+        <a class="book" href="#read/lff"><img class="thumbnail" src="/static/lff.jpg" width="150" height="150" alt=""><div><small>Curso da Bíblia</small><h3>Seja Feliz para Sempre!</h3></div></a>
+        <a class="book" id="magazine"><img class="thumbnail" src="/static/icons/watchtower.svg" width="48" height="48" alt=""><div><small>Edição de estudo</small><h3>A Sentinela</h3><span id="month"></span></div></a>
       </div>
       <div id="recentArea" hidden><h2>Continue lendo</h2><div class="list" id="recent"></div></div>
     </section>
@@ -46,7 +48,6 @@
       <h1>Reuniões</h1><p>Escolha o mês para consultar as publicações de estudo.</p>
       <input type="month" id="meetingMonth" aria-label="Mês da reunião">
       <div class="list" id="agenda"></div>
-      <a href="https://wol.jw.org/pt/wol/meetings/r5/lp-t" rel="noopener noreferrer" target="_blank" class="all">Programa da semana no JW.org ↗</a>
     </section>
     <section id="settings" hidden>
       <h1>Configurações</h1>

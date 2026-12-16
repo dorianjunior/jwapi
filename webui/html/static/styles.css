@@ -43,6 +43,8 @@ main{padding:42px 0 75px}
 .eyebrow svg{width:23px;height:23px;stroke:#a56f28}
 blockquote{font:normal clamp(1.45rem,2.3vw,1.98rem)/1.32 Georgia,"Times New Roman",serif;letter-spacing:-.02em;color:#173e3d}
 .daily blockquote{max-width:53%;text-wrap:pretty}
+.daily:has(+ #dailyComment:not([hidden])){margin-bottom:18px}
+#dailyComment{white-space:pre-line;max-width:72ch;margin:0 auto 42px;font:1.15rem/1.75 Georgia,serif;overflow-wrap:anywhere}
 .action,.outline{font-size:.92rem;font-weight:600;padding:11px 18px;border-radius:9px;gap:12px}
 .action{background:#17665f;color:#fff}
 .action:hover{background:#0d4946}
@@ -58,12 +60,9 @@ blockquote{font:normal clamp(1.45rem,2.3vw,1.98rem)/1.32 Georgia,"Times New Roma
 .book small{font-size:.66rem;letter-spacing:.09em;color:#557372}
 .book h3{margin:.35em 0}
 #month{display:block;color:var(--muted);font-size:.85rem}
-.cover{position:relative;display:flex;justify-content:center;width:79px;height:111px;flex-shrink:0;border-radius:3px 5px 5px 3px;box-shadow:2px 4px 7px #172f3430, inset 4px 0 3px #0002;overflow:hidden;font:600 .56rem/1.4 Georgia,serif;color:#fff;text-align:center;padding:15px 4px 0 8px;letter-spacing:.015em}
-.cover:before{content:"";position:absolute;inset:0 auto 0 4px;width:2px;background:#0002;border-right:1px solid #fff3}
-.bible{background:linear-gradient(115deg,#50545a,#282c31);color:#ecdbb6;padding-top:31px;letter-spacing:.12em}
-.bible:after{content:"";position:absolute;inset:6px 6px 6px 10px;border:1px solid #e5c68968}
-.course,.watch{background:#20435c url(landscape.svg) 65% bottom/auto 68% no-repeat;font-size:.48rem;padding-top:8px}
-.watch{background-color:#f2ebde;background-position:95% bottom;background-size:auto 76%;font-size:.53rem;color:#594224}
+.thumbnail{width:79px;height:auto;flex-shrink:0;margin-block:16px;border-radius:5px;box-shadow:2px 4px 7px #172f3430}
+#agenda img{flex-shrink:0;border-radius:5px}
+#agenda a:after{margin-left:auto}
 .list{overflow:hidden;margin:20px 0}
 .list:empty{display:none}
 .list a{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;gap:12px}
@@ -119,7 +118,8 @@ dialog blockquote{font-size:1.1rem;margin:15px 0;max-height:160px;overflow:auto}
  .heading{margin-bottom:18px}
  .day{gap:0}#today{font-size:.84rem}
  .shelf{grid-template-columns:1fr}.book{flex-direction:row;align-items:center;gap:20px}
- .cover{width:68px;height:96px;font-size:.46rem}.book h3{font-size:1.06rem}
+ .book h3{font-size:1.06rem}
+ .thumbnail{width:68px;margin-block:14px}
  .daily{padding:28px 24px 135px;min-height:355px;gap:16px;margin-bottom:30px}
  .daily blockquote{max-width:100%;font-size:1.42rem}
  .daily:before{top:auto;height:245px;background-size:cover}

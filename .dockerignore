@@ -15,5 +15,8 @@ webui/html/static/*
 !webui/html/static/app.js
 !webui/html/static/styles.css
 !webui/html/static/landscape.svg
+!webui/html/static/nwt.jpg
+!webui/html/static/lff.jpg
+!webui/html/static/icons/
 !webui/html/static/pdf-reader.mjs
 !webui/html/static/pdfjs/

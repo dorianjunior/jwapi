@@ -41,25 +41,45 @@ let day = new Date(now), generation=0, language='T', books=[], filtered=[], limi
 let reader, selected, editing, lastIndex, color='yellow';
 const validRoute = /^#read\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.:-]+)?)?$/;
 
-function row(parent,title,href) {
+function row(parent,title,href,icon) {
   const link=document.createElement('a');
   link.textContent=title;
   link.href=href;
+  if (icon) {
+    const image=new Image(48,48);
+    image.alt='';
+    image.src='/static/icons/'+icon+'.svg';
+    link.prepend(image);
+  }
   parent.append(link);
 }
+function toggleComment(open) {
+  $('dailyComment').hidden=!open;
+  $('more').setAttribute('aria-expanded',String(open));
+  $('more').textContent=open?'Ocultar comentário':'Ler comentário';
+}
+$('more').onclick=()=>toggleComment($('dailyComment').hidden);
 async function showDay() {
   const date=iso(day);
+  const gen=generation;
   $('today').textContent=day.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  toggleComment(false);
+  $('dailyComment').textContent='';
   $('more').hidden=true;
+  $('dailyBook').hidden=true;
+  $('dailyBook').href='#read/es'+date.slice(2,4);
   $('verse').textContent='Carregando o texto diário…';
   try {
     const daily=await api('daily/'+date);
-    if (iso(day)!==date) return;
+    if (iso(day)!==date || gen!==generation) return;
     $('verse').textContent=daily.text;
-    $('more').href=daily.url;
-    $('more').hidden=false;
+    $('dailyComment').textContent=daily.comment||'';
+    $('more').hidden=!daily.comment;
+    $('dailyBook').hidden=Boolean(daily.comment);
   } catch (err) {
-    if (iso(day)===date) $('verse').textContent=err.message;
+    if (iso(day)!==date || gen!==generation) return;
+    $('verse').textContent=err.message;
+    $('dailyBook').hidden=false;
   }
 }
 $('yesterday').onclick=()=>{day.setDate(day.getDate()-1);showDay();};
@@ -76,8 +96,8 @@ function agenda() {
   const pair=new Date(date.getFullYear(),date.getMonth()-date.getMonth()%2,1);
   const study=new Date(date.getFullYear(),date.getMonth()-2,1);
   const view=language==='T'?'/estudo':'';
-  row(list,'Nossa Vida e Ministério Cristão — Apostila','#read/mwb_'+month(pair)+view);
-  row(list,'A Sentinela — edição de estudo','#read/w_'+month(study)+view);
+  row(list,'Nossa Vida e Ministério Cristão — Apostila','#read/mwb_'+month(pair)+view,'workbook');
+  row(list,'A Sentinela — edição de estudo','#read/w_'+month(study)+view,'watchtower');
 }
 $('meetingMonth').onchange=agenda;
 

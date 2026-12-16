@@ -13,6 +13,8 @@ Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). O texto diário vem da Bibl
 
 ## Dados e privacidade
 
+O botão **Ler comentário** expande o texto na própria tela. A aba **Reuniões** abre os estudos no leitor local. O servidor ainda consulta a Biblioteca On-line para obter novos textos, comentários, índices e imagens. Se a fonte estiver indisponível, o leitor mantém o conteúdo em cache e oferece a publicação anual do texto diário ou o PDF das reuniões quando disponíveis.
+
 O volume Docker `dados` guarda o banco de anotações, os destaques, as preferências e os downloads. Para parar sem apagar dados, execute `docker compose down`. Evite a opção `-v` se quiser preservar seus dados. O volume é independente da pasta `~/LibJWgo` da instalação nativa. Faça backup antes de atualizar ou migrar dados.
 
 A porta é publicada somente no computador local. O aplicativo é de uso pessoal, sem conta ou senha. Não exponha a porta na rede, não use proxy público e não compartilhe o computador com usuários não confiáveis. Outros processos locais podem acessar o serviço. Consultas de idioma, texto diário, catálogo e publicação são enviadas aos sites do provedor. As anotações ficam no banco local.
