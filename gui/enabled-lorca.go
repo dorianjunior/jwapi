@@ -1,3 +1,4 @@
+//go:build guilorca
 // +build guilorca
 
 package gui
@@ -5,7 +6,7 @@ package gui
 import (
 	"strconv"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/webui"
+	"github.com/dorianjunior/jwapi/webui"
 	"github.com/zserge/lorca"
 )
 

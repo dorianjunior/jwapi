@@ -1,47 +1,38 @@
 package webui
 
 import (
-	"fmt"
-	"log"
+	"io"
 	"net/http"
-	"net/url"
-	"strings"
+	"regexp"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/helpers"
+	"github.com/dorianjunior/jwapi/helpers"
+	"github.com/dorianjunior/jwapi/libjw"
 )
 
-func apiDBget(w http.ResponseWriter, req *http.Request) {
-	url := req.URL.Path
-	splited := strings.Split(string(url), "/")
-	if len(splited) < 5 {
-		fmt.Fprintln(w, "/api/db/get/<key>")
+var allowedKey = regexp.MustCompile("^(lang|highlight-colors|recent|highlights:[a-zA-Z0-9._:/-]{1,256}|note:[a-zA-Z0-9._:/-]{1,256})$")
+
+func apiDBget(w http.ResponseWriter, r *http.Request) {
+	key := r.PathValue("key")
+	if !allowedKey.MatchString(key) {
+		http.Error(w, "Chave inválida", 400)
 		return
 	}
-	key := splited[4]
-	if key == "" {
-		w.Write([]byte("0"))
-		return
-	}
-	w.Write(helpers.Get(key))
+	respond(w, string(helpers.Get(key)))
 }
-
-func apiDBset(w http.ResponseWriter, req *http.Request) {
-	urla := req.URL.Path
-	splited := strings.Split(string(urla), "/")
-	if len(splited) < 5 {
-		fmt.Fprintln(w, "/api/db/set/<key>?value")
-		return
-	}
-	key := splited[4]
-	if key == "" {
-		w.Write([]byte(""))
-		return
-	}
-	query := req.URL.RawQuery
-	value, err := url.QueryUnescape(query)
+func apiDBset(w http.ResponseWriter, r *http.Request) {
+	key := r.PathValue("key")
+	value, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 256<<10))
 	if err != nil {
-		log.Fatal(err)
+		http.Error(w, "Conteúdo muito grande", 413)
+		return
 	}
-	helpers.Set(key, []byte(value))
-
+	if !allowedKey.MatchString(key) || (key == "lang" && !libjw.LanguageCode.Match(value)) {
+		http.Error(w, "Valor inválido", 400)
+		return
+	}
+	if err = helpers.Set(key, value); err != nil {
+		http.Error(w, "Erro ao salvar", 500)
+		return
+	}
+	w.WriteHeader(204)
 }

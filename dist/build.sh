@@ -11,13 +11,12 @@ function ok {
 root=$(dirname $0)
 cd "$root"
 root=$(pwd)
-vcode="1.0.1-"$(cat ../VERSION_CODE | head -1)
+vcode="2026.12.0"
 echo "Building JW Study - version: $vcode";
 cd ..
-rm -rf build/
+mkdir -p build/
 goprodbuilds=$(pwd)"/build/"
-~/go/bin/packr2 clean
-~/go/bin/packr2
+
 goprod \
     -combo="linux/arm;linux/386;linux/arm64;linux/amd64;windows/amd64;windows/386" \
     -binname="jwstudy-browser" \
@@ -41,7 +40,7 @@ goprod \
     -combo="linux/arm;linux/arm64;linux/amd64" \
     -binname="jwstudy-ubtouch" \
     -version="$vcode" \
-    -ldflags="-X main.dataDir=/home/phablet/.local/share/jwstudy.anon -X main.Port=8080" \
+    -ldflags="-X main.dataDir=/home/phablet/.local/share/jwstudy.anon -X github.com/dorianjunior/jwapi/webui.SPort=8080" \
     -package=false \
     -tags="nogui"
 
@@ -57,7 +56,7 @@ then
         -combo="android/arm;android/386;android/arm64;android/amd64" \
         -binname="jwstudy" \
         -version="$vcode" \
-        -ldflags="-X main.dataDir=/data/data/x.x.jwstudy/ -X main.Port=8080" \
+        -ldflags="-X main.dataDir=/data/data/x.x.jwstudy/ -X github.com/dorianjunior/jwapi/webui.SPort=8080" \
         -ndk="$NDK" \
         -tags="nogui" \
         -package=false
@@ -128,5 +127,3 @@ then
     echo "\_ OK"
 fi
 echo "DONE! Everything is inside build/"
-
-~/go/bin/packr2 clean

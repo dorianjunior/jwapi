@@ -1,80 +1,90 @@
 package webui
 
 import (
+	"context"
 	"encoding/json"
-	"fmt"
+	htmldata "github.com/dorianjunior/jwapi/webui/html"
+	"io"
 	"log"
-	"math/rand"
+	"mime"
+	"net"
 	"net/http"
+	"os"
 	"strconv"
-
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw"
-	htmldata "git.mrcyjanek.net/mrcyjanek/jwapi/webui/html"
+	"strings"
+	"time"
 )
 
-var SPort = "0"
-var Port = 0
+var SPort = "8080"
+var Port int
 
-// Start the webui
-func Start() {
-	if SPort == "0" {
-		Port = 2000 + rand.Intn(10000)
-	} else {
-		Port, _ = strconv.Atoi(SPort)
+func Start() (func(), error) {
+	address := "127.0.0.1"
+	if os.Getenv("JW_CONTAINER") == "1" {
+		address = "0.0.0.0"
 	}
-	http.Handle("/", http.FileServer(http.FS(htmldata.Files)))
-	http.HandleFunc("/api/", api)
-	http.HandleFunc("/api/alerts", apiAlerts)
-	http.HandleFunc("/api/alerts/cancel/", apiAlertsCancel)
-	http.HandleFunc("/api/db/get/", apiDBget)
-	http.HandleFunc("/api/db/set/", apiDBset)
-	http.HandleFunc("/api/getIP", apiGetIP)
-	http.HandleFunc("/api/publicationList/", apiPublicationList)
-	http.HandleFunc("/api/publications/", apiPublications)
-	http.HandleFunc("/api/publications_index/", apiPublicationIndex)
-	http.HandleFunc("/api/publications_index_toc/", apiPublicationIndexToc)
-	http.HandleFunc("/api/publications_json/", apiPublicationJson)
-	http.HandleFunc("/api/ping", apiPing)
-	http.HandleFunc("/api/updateCatalog", apiUpdateCatalog)
-	http.HandleFunc("/api/languages", apiLanguages)
+	listener, err := net.Listen("tcp4", net.JoinHostPort(address, SPort))
+	if err != nil {
+		return nil, err
+	}
+	Port = listener.Addr().(*net.TCPAddr).Port
+	srv := &http.Server{Handler: handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 3 * time.Minute, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	go func() {
-		err := http.ListenAndServe(":"+strconv.Itoa(Port), nil)
-		if err != nil {
-			log.Fatal("[webui][Start]", err)
+		if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
+			log.Print(err)
 		}
 	}()
-	fmt.Println("[webui][Start] Listening on 127.0.0.1:" + strconv.Itoa(Port))
+	log.Printf("JW Study 2026 em http://127.0.0.1:%d (escutando em %s)", Port, listener.Addr())
+	return func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		srv.Shutdown(ctx)
+	}, nil
 }
-
-func apiPing(w http.ResponseWriter, req *http.Request) {
-	w.Header().Add("Access-Control-Allow-Origin", "*")
-	fmt.Fprint(w, "pong")
-}
-
-func api(w http.ResponseWriter, req *http.Request) {
-	fmt.Fprint(w, "ok | <a href=\"/\">I'll take you home</a>")
-}
-
-func apiLanguages(w http.ResponseWriter, req *http.Request) {
-	res, err := json.Marshal(libjw.GetLanguages())
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	fmt.Fprint(w, string(res))
-}
-
-/*
-func getCookie(req *http.Request, name string) string {
-	if len(req.Header["Cookie"]) > 0 {
-		cookies := strings.Split(req.Header["Cookie"][0], "; ")
-		for i := range cookies {
-			cookie := strings.Split(cookies[i], "=")
-			if cookie[0] == name {
-				return strings.Join(append(cookie[:0], cookie[1:]...), "=")
+func handler() http.Handler {
+	// The slim runtime image may not include the system MIME database.
+	mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
+	mux := http.NewServeMux()
+	mux.Handle("GET /", http.FileServerFS(htmldata.Files))
+	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "pong") })
+	mux.HandleFunc("GET /api/db/get/{key}", apiDBget)
+	mux.HandleFunc("POST /api/db/set/{key}", apiDBset)
+	mux.HandleFunc("GET /api/publicationList", apiPublicationList)
+	mux.HandleFunc("GET /api/publications/{code}/", apiPublications)
+	mux.HandleFunc("GET /api/publications_index/{code}", apiPublicationIndex)
+	mux.HandleFunc("GET /api/pdf/{id}", apiPDF)
+	mux.HandleFunc("GET /api/study-images/{path...}", studyImage)
+	mux.HandleFunc("POST /api/updateCatalog", apiUpdateCatalog)
+	mux.HandleFunc("GET /api/languages", apiLanguages)
+	mux.HandleFunc("GET /api/daily/{date}", daily)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-store")
+		host, port, err := net.SplitHostPort(r.Host)
+		if err != nil || (host != "127.0.0.1" && host != "localhost") || port != strconv.Itoa(Port) {
+			http.Error(w, "Host inválido", 403)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/ping" {
+			origin := r.Header.Get("Origin")
+			site := r.Header.Get("Sec-Fetch-Site")
+			image := (strings.HasPrefix(r.URL.Path, "/api/publications/") || strings.HasPrefix(r.URL.Path, "/api/study-images/")) && r.Header.Get("Sec-Fetch-Dest") == "image" && site == "same-origin"
+			if (origin != "" && origin != "http://"+r.Host) || (site != "" && site != "same-origin") || (!image && r.Header.Get("X-JW-Study") != "1") {
+				http.Error(w, "Acesso local protegido", 403)
+				return
 			}
 		}
-	}
-	return ""
+		mux.ServeHTTP(w, r)
+	})
 }
-*/
+func respond(w http.ResponseWriter, data any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(data)
+}
+func unavailable(w http.ResponseWriter, err error) {
+	log.Printf("Publicação: %v", err)
+	http.Error(w, "Conteúdo indisponível. Confira a conexão ou a edição escolhida.", http.StatusBadGateway)
+}

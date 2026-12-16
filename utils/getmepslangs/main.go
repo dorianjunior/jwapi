@@ -1,17 +1,14 @@
 package main
 
 import (
-	"encoding/json"
-	"io/ioutil"
 	"log"
 	"os"
-	"path/filepath"
+
 	"strconv"
 	"time"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/helpers"
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw"
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw/structs"
+	"github.com/dorianjunior/jwapi/helpers"
+	"github.com/dorianjunior/jwapi/libjw"
 )
 
 var (
@@ -20,45 +17,28 @@ var (
 
 func main() {
 	if dataDir == "" {
-		helpers.SetDataDir(filepath.Join(os.TempDir(), "/LibJWgo"))
+		tmp, err := os.MkdirTemp("", "jwapi-languages-*")
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer os.RemoveAll(tmp)
+		helpers.SetDataDir(tmp)
 	}
 
 	dataDir = helpers.GetDataDir()
 
 	helpers.Mkdir(dataDir + "/raw")
-	helpers.DBInit(dataDir)
-	libjw.GetCatalog(dataDir+"/raw/catalog.db", false)
-	var publications []structs.DBPublication
-
-	jsonData, err := ioutil.ReadFile(dataDir + "/catalog/Publication.json")
+	if err := helpers.DBInit(dataDir); err != nil {
+		log.Fatal(err)
+	}
+	defer helpers.DBClose()
+	if err := libjw.GetCatalog(false); err != nil {
+		log.Fatal(err)
+	}
+	publications, err := libjw.Catalog(-1)
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	err = json.Unmarshal(jsonData, &publications)
-	if err != nil {
-		log.Fatal(err)
-	}
-	// Get list of all publications
-	/*
-		var pubamt = make(map[string]int)
-		for i := range publications {
-			pub := publications[i]
-			if pub.KeySymbol == "" {
-				continue
-			}
-			pubamt[pub.KeySymbol]++
-			log.Println(pub.KeySymbol)
-		}
-		var biggest string
-		var biggestamt int
-		for j := range pubamt {
-			pk := pubamt[j]
-			if pk < biggestamt {
-				biggest = j
-			}
-		}
-	*/
 	// Now fetch this publication in all the languages,
 	//                  langcode meps
 	var langs = make(map[string]int)
@@ -84,6 +64,10 @@ var MepsMap = map[int]string{
 	// Simply duplicate these 2 lines and replace what's needed
 	os.Stderr.WriteString("\t0: \"E\",\t// HARDCODED: 0 -> English\n")
 	langs["E"] = 0
+	for i, code := range []string{"S", "X", "F", "I", "T"} {
+		langs[code] = i + 1
+		os.Stderr.WriteString("\t" + strconv.Itoa(i+1) + ": " + strconv.Quote(code) + ",\n")
+	}
 
 	for k := range langlist {
 		l := langlist[k]
@@ -96,12 +80,9 @@ var MepsMap = map[int]string{
 		}
 		for i := range publications {
 			pub2 := publications[i]
-			leng := 16
-			if len(pub.Title) < leng {
-				leng = len(pub.Title) - 5
-			}
-			if len(pub2.Title) < leng {
-				leng = len(pub2.Title) - 5
+			leng := min(16, len(pub.Title), len(pub2.Title))
+			if leng == 0 {
+				continue
 			}
 			if pub.Title[0:leng] == pub2.Title[0:leng] &&
 				helpers.StrCompare(pub.Title, pub2.Title) > 50 {

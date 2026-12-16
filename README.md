@@ -1,90 +1,26 @@
-# JWapi
-[![Build Status](https://ci.mrcyjanek.net/badge/d75ff2b4?branch=master)](https://ci.mrcyjanek.net/repos/169)
+# JW Study 2026
 
-JW api is a main project for:
+Leitor independente de publicações do JW.org. O padrão é português do Brasil. Requer Docker com Compose e acesso à internet para o primeiro download de cada publicação.
 
- - libjw - Golang library to access JW.org apis
- - JW Study - OpenSource JW Library app - fully open source and cross platform JW Library alternative.
+## Iniciar
 
-# Why does this project exist?
-
-Isn't the JW Library enough?
-
-Well, while on some standard devices it _works_, there are several issues:
-
- - JW Library app register handlers for every possible thing. Seriously. I've stopped using when after flashing pure Lineage OS, and trying to call somebody it just opened JW Library.
- - That app is not lightweight, it require a lot of network usage, storage, and won't run on low-end devices.
- - You can't study on your desktop, and just grab all your notes and highlights with you on the go.
- - It is android-only app. How about those who run Ubuntu Touch, postmarketOS, mobian, droidian, SailfishOS, arch linux or on a halium recovery with telnet only access?
- - It is a proprietary software.
-
-So is jwapi better?
-
-Well. You can make it better, simply submit a PR.
-
-
-<!--
- ✅ Done
- ❎ Done, but have issues
- ❌ Todo
- -->
-# Features (UX)
-|    |       |
-| -- | ----- |
-| ✅ | Downloading publications, to use them offline is made simpler - you just click on the publication. |
-| ✅ | No unnecessary permissions required - no need to read files on your device, app uses OS-specific path that doesn't require any permissions |
-| ✅ | Study on computer, phone, and have the same highlights on both devices |
-| ✅ | Highlighting content |
-| ❌ | Video/Audio files support |
-| ✅ | Notes |
-| ❌ | Searching in noted |
-| ❌ | Backups (for now just copy `~/LibJWgo/db/`) |
-
-
-# Features (Techy)
-
-|    |       |
-| -- | ----- |
-| ✅ | Same app on every platform - HTML, CSS and JS for the frontend and Golang for the backend |
-| ✅ | No special permissions required, app doesn't register any handlers (android - you can open any file with JW Library...) | 
-| ✅ | Use same API as JW Library |
-| ✅ | Give you better control of what is going on in the background. |
-| ❎ | Package `jwstudy` for all systems (check dist/ directory) |
-| ❌ | Convert JWPUB into Epub | 
-
-# Binary versions
-
-You can find binary distributions of the apps here, you generally want to download the Lorca version, not the Browser one. The key difference is that Lorca uses (and requires) chromium to run a native-looking app, and browser simply use your.
-
-| Lorca | Browser |
-| ----- | ------- |
-| [Windows 64bit](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy_windows_amd64.exe) | [Windows 64bit](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy-browser_windows_amd64.exe) |
-| [Windows 32bit](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy_windows_386.exe) | [Windows 32bit](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy-browser_windows_386.exe) |
-| [Linux amd64](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy_linux_amd64) | [Linux amd64](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy-browser_linux_amd64) |
-| [Linux 386](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy_linux_386) | [Linux 386](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy-browser_linux_386) |
-| [Linux arm](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy_linux_arm) | [Linux arm](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy-browser_linux_arm) |
-| [Linux arm64](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy_linux_arm64) | [Linux arm64](https://static.mrcyjanek.net/abstruse/jwapi/jwstudy-browser_linux_arm64) |
-# Linux installation
-
- - `jwstudy` - Opens electron-like app - recommended for desktop usage, on mobile devices (running Linux) have issues with highlighting.
- - `jwstudy-browser` - Opens gui in your default browser (recommended for mobile devices running Linux, due to fractional scaling issues with `-lorca` build)
-
-**note: Since I don't own any device running android, and I don't really use ubuntu touch, I need help with keeping these packages up to date.**
-Ubuntu Touch and Android builds are packaged versions of `jwstudy-nogui` with platform specific webview.
-
-
-Install my APT repo to your system. Make sure to run this command as root
-```bash
-# wget 'https://static.mrcyjanek.net/abstruse/apt-repository/mrcyjanek-repo/mrcyjanek-repo_2.0-1_all.deb' -O cyjanrepo.deb && \
-    apt install ./cyjanrepo.deb && \
-    rm ./cyjanrepo.deb && \
-    apt update && \
-    apt install jwstudy -y
+```sh
+docker compose up -d --build
+docker compose ps
 ```
-After that you will get latest jwstudy, and you will get updated together with other apps on your system.
 
-# Building.
+Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). O texto diário vem da Biblioteca On-line. Ao abrir Publicações pela primeira vez, o aplicativo baixa o catálogo. Quando não há edição EPUB, o leitor abre o PDF oficial dentro da aplicação, com navegação por página e zoom. O arquivo fica no volume local. Alguns itens do catálogo não estão disponíveis em nenhum desses formatos. O texto diário está integrado em português, inglês, espanhol e francês. O leitor salva as publicações abertas para uso posterior.
 
-I need to make better docs for that, you can read dist/build.sh to learn how things are being compiled.
+## Dados e privacidade
 
-For the executable builds (excluting android) `go build` is enough, packaging is a bit more complicated, but in most cases few lines of bash solve that, check dist directory to learn how packaging is done.
+O volume Docker `dados` guarda o banco de anotações, os destaques, as preferências e os downloads. Para parar sem apagar dados, execute `docker compose down`. Evite a opção `-v` se quiser preservar seus dados. O volume é independente da pasta `~/LibJWgo` da instalação nativa. Faça backup antes de atualizar ou migrar dados.
+
+A porta é publicada somente no computador local. O aplicativo é de uso pessoal, sem conta ou senha. Não exponha a porta na rede, não use proxy público e não compartilhe o computador com usuários não confiáveis. Outros processos locais podem acessar o serviço. Consultas de idioma, texto diário, catálogo e publicação são enviadas aos sites do provedor. As anotações ficam no banco local.
+
+## Desenvolvimento
+
+Para compilar sem Docker, use Go 1.27 com CGO e um compilador C. Execute `go test ./...` e `go run -tags sqlite_omit_load_extension .`. Por padrão o servidor usa 127.0.0.1:8080 e a pasta ~/LibJWgo. A variável JW_CONTAINER=1 é reservada ao Compose.
+
+O leitor usa a distribuição local do PDF.js da Mozilla (pdfjs-dist 6.5.438, versão legacy, licença Apache 2.0 em webui/html/static/pdfjs/LICENSE). A interface web usa rotas por fragmento. Para a API local, use o cabeçalho `X-JW-Study: 1` e o host 127.0.0.1:8080. As gravações usam POST e corpo de texto. A versão 2026 aposentou a descoberta de IPs, as rotas antigas de alertas e o acesso por iframe. Os projetos móveis em dist são experimentais e não integram a imagem Docker.
+
+Na tela Reuniões em português do Brasil, o modo de leitura consulta o índice e a programação semanal da Biblioteca On-line para abrir o artigo de A Sentinela ou a seção da apostila. O texto é exibido com os controles de anotações e destaques. A opção Ver PDF abre a edição completa no visualizador integrado.

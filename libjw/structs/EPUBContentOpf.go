@@ -54,8 +54,8 @@ type EPUBContentOpf struct {
 		PageProgressionDirection string   `xml:"page-progression-direction,attr"`
 		ItemRefs                 []struct {
 			XMLName xml.Name `xml:"itemref"`
-			IDRef   string   `json:"idref,attr"`
-			Linear  string   `json:"no"`
+			IDRef   string   `xml:"idref,attr"`
+			Linear  string   `xml:"linear,attr"`
 		} `xml:"itemref"`
 	} // </spine>
 	Guide struct {

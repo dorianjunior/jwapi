@@ -1,0 +1,23 @@
+services:
+  jwstudy:
+    build: .
+    image: jwstudy-local:2026
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - dados:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 768m
+    environment:
+      GOMEMLIMIT: 480MiB
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/jwstudy", "-healthcheck"]
+      interval: 20s
+      timeout: 4s
+      start_period: 5s
+      retries: 3
+volumes:
+  dados:

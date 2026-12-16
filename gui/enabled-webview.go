@@ -1,3 +1,4 @@
+//go:build guiwebview
 // +build guiwebview
 
 package gui
@@ -5,12 +6,12 @@ package gui
 import (
 	"strconv"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/webui"
-	"github.com/webview/webview"
+	"github.com/dorianjunior/jwapi/webui"
+	"github.com/webview/webview_go"
 )
 
 func Start() {
-	w := webview.New(true)
+	w := webview.New(false)
 	defer w.Destroy()
 	w.SetTitle("JW Study")
 	w.SetSize(800, 600, webview.HintNone)

@@ -2,24 +2,20 @@ package jwhttp
 
 import (
 	"encoding/json"
-	"fmt"
-
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw/structs"
+	"github.com/dorianjunior/jwapi/libjw/structs"
+	"net/url"
 )
 
-// ApisPubMediaGETPUBMEDIALINKS - Fetch publication links
-func ApisPubMediaGETPUBMEDIALINKS(langwritten string, pub string, fileformat string, issue string) (toret structs.ApisPubMediaGETPUBMEDIALINKS, status []structs.ApisStatus) {
-	toret = structs.ApisPubMediaGETPUBMEDIALINKS{}
-	url := ""
-	if issue == "" {
-		url = "https://app.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?langwritten=" + langwritten + "&pub=" + pub + "&fileformat=" + fileformat
-	} else {
-		url = "https://app.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?langwritten=" + langwritten + "&pub=" + pub + "&fileformat=" + fileformat + "&issue=" + issue
+func ApisPubMediaGETPUBMEDIALINKS(language, pub, format, issue string) (data structs.ApisPubMediaGETPUBMEDIALINKS, status []structs.ApisStatus) {
+	q := url.Values{"langwritten": {language}, "pub": {pub}, "fileformat": {format}, "output": {"json"}}
+	if issue != "" {
+		q.Set("issue", issue)
 	}
-	fmt.Println(url)
-	resp := httpGet(url)
-	json.Unmarshal(resp, &toret)
-	status = []structs.ApisStatus{}
-	json.Unmarshal(resp, &status) // same shit, different story
-	return toret, status
+	body := httpGet("https://app.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?" + q.Encode())
+	if len(body) > 0 && body[0] == '[' {
+		json.Unmarshal(body, &status)
+	} else {
+		json.Unmarshal(body, &data)
+	}
+	return
 }

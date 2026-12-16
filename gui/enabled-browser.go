@@ -1,3 +1,4 @@
+//go:build guibrowser
 // +build guibrowser
 
 package gui
@@ -9,7 +10,7 @@ import (
 	"strconv"
 	"syscall"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/webui"
+	"github.com/dorianjunior/jwapi/webui"
 	"github.com/pkg/browser"
 )
 

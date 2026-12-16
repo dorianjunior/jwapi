@@ -1,39 +1,28 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
-	"io/ioutil"
-	"os"
-
-	"git.mrcyjanek.net/mrcyjanek/jwapi/helpers"
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw"
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw/structs"
+	"github.com/dorianjunior/jwapi/helpers"
+	"github.com/dorianjunior/jwapi/libjw"
+	"log"
 )
 
 func main() {
-	var lang = "E"
-
-	if lang == "" {
-		fmt.Println("Lang not provided", lang)
-		os.Exit(1)
+	if err := helpers.DBInit(helpers.GetDataDir()); err != nil {
+		log.Fatal(err)
 	}
-
-	var publicationRootKey []structs.DBPublicationRootKey
-	var bytes, err = ioutil.ReadFile(helpers.GetDataDir() + "/catalog/PublicationRootKey.json")
+	defer helpers.DBClose()
+	if err := libjw.GetCatalog(false); err != nil {
+		log.Fatal(err)
+	}
+	pubs, err := libjw.Catalog(0)
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		log.Fatal(err)
 	}
-	json.Unmarshal(bytes, &publicationRootKey)
-	for i := range publicationRootKey {
-		pub := publicationRootKey[i]
-		libjw.GetPublication(pub.Symbol, lang, "EPUB", "")
+	for _, p := range pubs {
+		if p.IssueTagNumber == 0 {
+			if _, err := libjw.GetPublication(p.KeySymbol, "E", "EPUB", ""); err != nil {
+				log.Print(err)
+			}
+		}
 	}
-	//{
-	//	"symbol": "iagwa",
-	//	"year": 0,
-	//	"language": 0,
-	//	"id": 0
-	//},
 }

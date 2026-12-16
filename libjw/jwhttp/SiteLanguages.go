@@ -3,7 +3,7 @@ package jwhttp
 import (
 	"encoding/json"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw/structs"
+	"github.com/dorianjunior/jwapi/libjw/structs"
 )
 
 // SiteLanguages - fetch https://www.jw.org/en/languages/ and return structs.Languages{}

@@ -1,15 +1,13 @@
 package webui
 
 import (
-	"encoding/json"
-	"io/ioutil"
+	"fmt"
 	"log"
 	"net/http"
-	"strconv"
+	"strings"
 
-	"git.mrcyjanek.net/mrcyjanek/jwapi/helpers"
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw"
-	"git.mrcyjanek.net/mrcyjanek/jwapi/libjw/structs"
+	"github.com/dorianjunior/jwapi/helpers"
+	"github.com/dorianjunior/jwapi/libjw"
 )
 
 type Publication struct {
@@ -17,53 +15,64 @@ type Publication struct {
 	Code  string `json:"code"`
 }
 
-func apiPublicationList(w http.ResponseWriter, req *http.Request) {
-	jsonData, err := ioutil.ReadFile(helpers.GetDataDir() + "/catalog/Publication.json")
-	if err != nil {
-		log.Fatal(err)
+func apiUpdateCatalog(w http.ResponseWriter, r *http.Request) {
+	if err := libjw.GetCatalog(true); err != nil {
+		unavailable(w, err)
+		return
 	}
+	w.WriteHeader(204)
+}
 
-	var publications []structs.DBPublication
-	err = json.Unmarshal(jsonData, &publications)
-	if err != nil {
-		log.Fatal(err)
-	}
-	var mylang int
-	for j := range libjw.MepsMap {
-		if libjw.MepsMap[j] == string(helpers.Get("lang")) {
-			mylang = j
+func apiPublicationList(w http.ResponseWriter, r *http.Request) {
+	lang := string(helpers.Get("lang"))
+	id := -1
+	for k, v := range libjw.MepsMap {
+		if v == lang {
+			id = k
 			break
 		}
 	}
-	var pubs []Publication
-	for i := range publications {
-		p := publications[i]
-		title := "undefined"
-		code := p.KeySymbol
-		if p.MepsLanguageID != mylang {
-			continue
-		}
-		if p.Title != "" {
-			title = p.Title
-		}
+	if id < 0 {
+		http.Error(w, "Sem catálogo para este idioma", 404)
+		return
+	}
+	if err := libjw.GetCatalog(false); err != nil {
+		log.Println("Falha ao atualizar o catálogo", err)
+	}
+	pubs, err := libjw.Catalog(id)
+	if err != nil {
+		unavailable(w, err)
+		return
+	}
+	result := []Publication{}
+	seen := map[string]bool{}
+	for _, p := range pubs {
+		title := p.Title
 		if p.IssueTitle != "" {
 			title = p.IssueTitle
 		}
+		code := p.KeySymbol
 		if p.IssueTagNumber != 0 {
-			code = code + "_" + strconv.Itoa(p.IssueTagNumber)
+			issue := fmt.Sprint(p.IssueTagNumber)
+			if len(issue) == 8 {
+				issue = strings.TrimSuffix(issue, "00")
+			}
+			code += "_" + issue
 		}
+		if !seen[code] && title != "" {
+			result = append(result, Publication{title, code})
+			seen[code] = true
+		}
+	}
+	respond(w, result)
+}
 
-		if title != "undefined" && code != "undefined" {
-			pubs = append(pubs, Publication{
-				Title: title,
-				Code:  code,
-			})
+func apiLanguages(w http.ResponseWriter, r *http.Request) {
+	result := map[string]string{"T": "Português (Brasil)", "E": "English", "S": "Español", "F": "Français"}
+	for _, lang := range libjw.GetLanguages().Languages {
+		if _, ok := result[lang.Langcode]; !ok && lang.VernacularName != "" && libjw.LanguageCode.MatchString(lang.Langcode) {
+			result[lang.Langcode] = lang.VernacularName
 		}
 	}
-	resp, err := json.Marshal(pubs)
-	if err != nil {
-		log.Fatal(err)
-	}
-	w.Header().Add("Content-Type", "application/json")
-	w.Write(resp)
+	respond(w, result)
 }

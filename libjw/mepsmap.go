@@ -8,6 +8,8 @@ package libjw
 // This file was generated on 2021-04-04 17:10:57.536427009 +0200 CEST m=+2.822668274
 
 var MepsMap = map[int]string{
+	1:    "S",   // Español
+	4:    "I",   // Italiano
 	198:  "P",   // HARDCODED: 198 -> Polish
 	0:    "E",   // HARDCODED: 0 -> English
 	338:  "ABK", // AUTOGEN: 'Ишԥажәбо шәара ԥхьаҟатәи аԥсҭазаара?' == 'Ишԥажәбо шәара ԥхьаҟатәи аԥсҭазаара?' (score:100.00)
@@ -124,7 +126,7 @@ var MepsMap = map[int]string{
 	594:  "GRF", // AUTOGEN: 'Ka hisaminanbei luagun dan le lunbei liabin?' == 'Ka hisaminanbei luagun dan le lunbei liabin?' (score:100.00)
 	309:  "GBA", // AUTOGEN: 'Mɛ zɔk nzan mɔ bhisiri meng nde?' == 'Mɛ zɔk nzan mɔ bhisiri meng nde?' (score:100.00)
 	271:  "GE",  // AUTOGEN: 'როგორი მომავალი გველის?' == 'როგორი მომავალი გველის?' (score:100.00)
-	2:    "X",   // AUTOGEN: 'Die Zukunft: Wie sieht sie aus?' == 'Die Zukunft: Wie sieht sie aus?' (score:100.00)
+	2:    "X",   // Deutsch
 	690:  "GTN", // AUTOGEN: 'Wa gu dundrugeya ginani khu wumindru?' == 'Wa gu dundrugeya ginani khu wumindru?' (score:100.00)
 	961:  "GG",  // AUTOGEN: 'Wina Mahwesoci kwe Imapango Gono Gakuza?' == 'Wina Mahwesoci kwe Imapango Gono Gakuza?' (score:100.00)
 	72:   "G",   // AUTOGEN: 'Πώς Βλέπετε το Μέλλον;' == 'Πώς Βλέπετε το Μέλλον;' (score:100.00)
@@ -187,7 +189,7 @@ var MepsMap = map[int]string{
 	114:  "KS",  // AUTOGEN: 'Kumno phi sngew shaphang ka lawei?' == 'Kumno phi sngew shaphang ka Baibl?' (score:88.24)
 	118:  "KQ",  // AUTOGEN: 'Wonaga Ihinda Rĩũkĩte ta Rĩgakorũo Rĩhaana Atĩa?' == 'Wonaga Ihinda Rĩũkĩte ta Rĩgakorũo Rĩhaana Atĩa?' (score:100.00)
 	119:  "KU",  // AUTOGEN: 'Le Umonanga Būmi bwa Kumeso Namani?' == 'Le Umonanga Būmi bwa Kumeso Namani?' (score:100.00)
-	5:    "KIM", // AUTOGEN: 'O Que Você Espera do Futuro?' == 'O Que Você Espera do Futuro?' (score:100.00)
+	5:    "T",   // Português (Brasil)
 	121:  "YW",  // AUTOGEN: 'Ubona ute igihe kizaza?' == 'Ubona ute igihe kizaza?' (score:100.00)
 	374:  "KIP", // AUTOGEN: 'Luholo tshi udi mumona masugu adi muza gutuama?' == 'Luholo tshi udi mumona Biblia?' (score:55.32)
 	320:  "KZ",  // AUTOGEN: 'Келечегибиз кандай болот деп ойлойсуз?' == 'Келечегибиз кандай болот деп ойлойсуз?' (score:100.00)
