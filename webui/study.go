@@ -94,13 +94,7 @@ func studyChapters(doc *html.Node) []structs.PublicationChapter {
 			if !hasClass(line, "cardLine1") && !hasClass(line, "cardLine2") {
 				continue
 			}
-			var text strings.Builder
-			for n := range line.Descendants() {
-				if n.Type == html.TextNode {
-					text.WriteString(n.Data)
-				}
-			}
-			if title := strings.Join(strings.Fields(text.String()), " "); title != "" {
+			if title := paragraphText(line); title != "" {
 				lines = append(lines, title)
 			}
 		}
@@ -113,7 +107,10 @@ func studyChapters(doc *html.Node) []structs.PublicationChapter {
 	return chapters
 }
 
-func studyIndex(code string) ([]structs.PublicationChapter, string, error) {
+func wolIndex(code string) ([]structs.PublicationChapter, string, error) {
+	if referenceCode.MatchString(code) {
+		return referenceIndex(code)
+	}
 	m := studyCode.FindStringSubmatch(code)
 	if m == nil {
 		return nil, "", errors.New("edição inválida")
@@ -127,12 +124,16 @@ func studyIndex(code string) ([]structs.PublicationChapter, string, error) {
 		path = "apostilas/apostila-vida-e-ministério-" + m[2] + "/" + month
 	}
 	title += " · " + month + " de " + m[2]
+	return wolChapters(code, title, "library/r5/lp-t/todas-as-publicações/"+path)
+}
+
+func wolChapters(code, title, path string) ([]structs.PublicationChapter, string, error) {
 	var chapters []structs.PublicationChapter
 	key := "wol:index:" + code
 	if json.Unmarshal(helpers.Get(key), &chapters) == nil && len(chapters) > 0 {
 		return chapters, title, nil
 	}
-	doc, err := fetchWOL("library/r5/lp-t/todas-as-publicações/" + path)
+	doc, err := fetchWOL(path)
 	if err != nil {
 		return nil, "", err
 	}
@@ -145,10 +146,10 @@ func studyIndex(code string) ([]structs.PublicationChapter, string, error) {
 	return chapters, title, nil
 }
 
-// Weekly articles use exactly the same sanitized reading surface and note
+// WOL articles use the same sanitized reading surface and note
 // storage as EPUB chapters. Links must belong to the requested issue.
-func studyArticle(code, page string) (string, error) {
-	chapters, _, err := studyIndex(code)
+func wolArticle(code, page string) (string, error) {
+	chapters, _, err := wolIndex(code)
 	if err != nil {
 		return "", err
 	}
@@ -164,22 +165,25 @@ func studyArticle(code, page string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		for node := range doc.Descendants() {
-			if node.Data != "article" || attr(node, "id") != "article" {
-				continue
-			}
-			for child := range node.Descendants() {
-				if !hasClass(child, "scalableui") {
-					continue
-				}
-				body, err := safeContent(child, code, page, true)
-				if err == nil && len(body) > 0 {
-					helpers.Set(key, []byte(body))
-				}
-				return body, err
+		body, err := wolBody(doc, code, page)
+		if err == nil && len(body) > 0 {
+			helpers.Set(key, []byte(body))
+		}
+		return body, err
+	}
+	return "", errors.New("artigo indisponível")
+}
+
+func wolBody(doc *html.Node, code, page string) (string, error) {
+	for node := range doc.Descendants() {
+		if node.Data != "article" || attr(node, "id") != "article" {
+			continue
+		}
+		for child := range node.Descendants() {
+			if hasClass(child, "scalableui") {
+				return safeContent(child, code, page, true)
 			}
 		}
-		break
 	}
 	return "", errors.New("artigo indisponível")
 }

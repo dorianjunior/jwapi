@@ -110,7 +110,8 @@ func Catalog(language int) ([]structs.DBPublication, error) {
 		return nil, err
 	}
 	defer db.Close()
-	rows, err := db.Query(`SELECT MepsLanguageId, KeySymbol, Title, coalesce(IssueTitle,''), IssueTagNumber
+	rows, err := db.Query(`SELECT MepsLanguageId, KeySymbol, Title, coalesce(IssueTitle,''), IssueTagNumber,
+ PublicationTypeId, Year, ShortTitle
  FROM Publication WHERE (?=-1 OR MepsLanguageId=?) AND KeySymbol IS NOT NULL
  ORDER BY Year DESC, IssueTagNumber DESC, Title LIMIT 150000`, language, language)
 	if err != nil {
@@ -120,7 +121,8 @@ func Catalog(language int) ([]structs.DBPublication, error) {
 	var out []structs.DBPublication
 	for rows.Next() {
 		var p structs.DBPublication
-		if err := rows.Scan(&p.MepsLanguageID, &p.KeySymbol, &p.Title, &p.IssueTitle, &p.IssueTagNumber); err != nil {
+		if err := rows.Scan(&p.MepsLanguageID, &p.KeySymbol, &p.Title, &p.IssueTitle, &p.IssueTagNumber,
+			&p.PublicationTypeID, &p.Year, &p.ShortTitle); err != nil {
 			return nil, fmt.Errorf("catálogo: %w", err)
 		}
 		if PubCode.MatchString(p.KeySymbol) {

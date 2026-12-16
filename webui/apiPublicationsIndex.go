@@ -16,10 +16,19 @@ func apiPublicationIndex(w http.ResponseWriter, r *http.Request) {
 	pub, issue, _ := strings.Cut(code, "_")
 	lang := string(helpers.Get("lang"))
 	mode := r.URL.Query().Get("format")
+	if lang == "T" && referenceCode.MatchString(code) {
+		chapters, title, err := wolIndex(code)
+		if err != nil {
+			unavailable(w, err)
+			return
+		}
+		respond(w, map[string]any{"title": title, "chapters": chapters, "study": true})
+		return
+	}
 	// Older tabs only understand chapter lists and external PDF links. Serve
 	// those tabs readable chapters as well, with this week's article first.
 	if lang == "T" && studyCode.MatchString(code) && (mode == "text" || mode == "") {
-		chapters, title, err := studyIndex(code)
+		chapters, title, err := wolIndex(code)
 		if err == nil {
 			start := chapters[0].URL
 			current := currentStudy(pub)

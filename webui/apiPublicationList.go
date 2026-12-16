@@ -11,8 +11,11 @@ import (
 )
 
 type Publication struct {
-	Title string `json:"title"`
-	Code  string `json:"code"`
+	Title      string `json:"title"`
+	Code       string `json:"code"`
+	Type       int    `json:"type"`
+	Year       int    `json:"year"`
+	ShortTitle string `json:"shortTitle,omitempty"`
 }
 
 func apiUpdateCatalog(w http.ResponseWriter, r *http.Request) {
@@ -60,7 +63,11 @@ func apiPublicationList(w http.ResponseWriter, r *http.Request) {
 			code += "_" + issue
 		}
 		if !seen[code] && title != "" {
-			result = append(result, Publication{title, code})
+			item := Publication{Title: title, Code: code, Type: p.PublicationTypeID, Year: p.Year}
+			if p.IssueTagNumber == 0 && p.ShortTitle != title {
+				item.ShortTitle = p.ShortTitle
+			}
+			result = append(result, item)
 			seen[code] = true
 		}
 	}

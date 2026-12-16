@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>JW Study · Início</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg">
   <link rel="stylesheet" href="/static/styles.css">
-  <script defer src="/static/app.js?v=202612-local"></script>
+  <script type="module" src="/static/app.js?v=202612-categories"></script>
 </head>
 <body>
   <header class="top">
@@ -16,6 +17,7 @@
         <a href="#read/nwt/biblebooknav.xhtml" data-icon="book">Bíblia</a>
         <a href="#library" data-icon="library">Publicações</a>
         <a href="#meetings" data-icon="calendar">Reuniões</a>
+        <a href="#pesquisa" data-icon="magnifier">Pesquisa</a>
       </nav>
       <a href="#settings" class="settings" aria-label="Configurações" title="Configurações" data-icon="settings"></a>
     </div>
@@ -40,6 +42,7 @@
     </section>
     <section id="library" hidden>
       <div class="heading"><h1>Publicações</h1><button class="outline" id="refresh" data-icon="refresh">Atualizar catálogo</button></div>
+      <div id="libraryPath" role="navigation" aria-label="Caminho das publicações" hidden></div>
       <input type="search" id="search" placeholder="Pesquisar por título ou código" aria-label="Pesquisar publicações">
       <p id="status" role="status"></p>
       <div id="results" class="list"></div><button id="nextResults" class="outline" hidden>Mostrar mais</button>
@@ -48,6 +51,43 @@
       <h1>Reuniões</h1><p>Escolha o mês para consultar as publicações de estudo.</p>
       <input type="month" id="meetingMonth" aria-label="Mês da reunião">
       <div class="list" id="agenda"></div>
+    </section>
+    <section id="pesquisa" hidden>
+      <div class="heading"><h1>Pesquisa</h1></div>
+      <form id="searchForm" role="search">
+        <div class="queryRow">
+          <input type="search" name="q" required maxlength="200" autocomplete="off" placeholder="Palavras, frases ou referências bíblicas" aria-label="Pesquisar na Bíblia e nas publicações">
+          <button class="action" data-icon="magnifier" aria-label="Pesquisar"><span>Pesquisar</span></button>
+        </div>
+        <div class="searchFilters">
+          <label>Publicação
+            <select name="fc">
+              <option value="">Todas as publicações</option><option value="bi">Bíblia</option>
+              <option value="w">A Sentinela</option><option value="g">Despertai!</option>
+              <option value="bk">Livros</option><option value="it">Estudo Perspicaz</option>
+              <option value="gloss">Glossário</option><option value="dx">Índice</option>
+              <option value="mwb">Apostilas</option><option value="brch">Brochuras</option>
+              <option value="es">Examine as Escrituras</option><option value="yb">Anuários</option>
+              <option value="trct">Folhetos</option>
+            </select>
+          </label>
+          <label>Encontrar as palavras
+            <select name="p">
+              <option value="par">No mesmo parágrafo</option><option value="sen">Na mesma frase</option>
+              <option value="doc">No mesmo artigo</option>
+            </select>
+          </label>
+          <label>Ordenar por
+            <select name="r">
+              <option value="occ">Mais ocorrências</option><option value="newest">Mais recentes</option>
+              <option value="oldest">Mais antigos</option>
+            </select>
+          </label>
+        </div>
+      </form>
+      <p id="searchStatus" role="status"></p>
+      <div id="searchHits" class="list"></div>
+      <button class="outline" id="moreHits" hidden>Mostrar mais</button>
     </section>
     <section id="settings" hidden>
       <h1>Configurações</h1>
@@ -60,7 +100,7 @@
       </div>
     </section>
     <section id="read" hidden>
-      <div class="heading"><a href="#library" class="all">← Publicações</a><button class="outline" id="note" data-icon="edit" hidden>Anotações</button></div>
+      <div class="heading"><a href="#library" id="readerBack" class="all">← Publicações</a><button class="outline" id="note" data-icon="edit" hidden>Anotações</button></div>
       <h1 id="title"></h1>
       <div id="studyViews" hidden>
         <a id="studyText">Ler em texto</a>

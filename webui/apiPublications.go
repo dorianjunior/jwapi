@@ -37,8 +37,8 @@ func apiPublications(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Arquivo inválido", 400)
 		return
 	}
-	if strings.HasPrefix(page, "wol-") && studyCode.MatchString(code) && string(helpers.Get("lang")) == "T" {
-		body, err := studyArticle(code, page)
+	if strings.HasPrefix(page, "wol-") && (studyCode.MatchString(code) || referenceCode.MatchString(code)) && string(helpers.Get("lang")) == "T" {
+		body, err := wolArticle(code, page)
 		if err != nil {
 			unavailable(w, err)
 			return

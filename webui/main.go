@@ -50,6 +50,7 @@ func handler() http.Handler {
 	mux.HandleFunc("GET /api/db/get/{key}", apiDBget)
 	mux.HandleFunc("POST /api/db/set/{key}", apiDBset)
 	mux.HandleFunc("GET /api/publicationList", apiPublicationList)
+	mux.HandleFunc("GET /api/reference/{book}", apiReference)
 	mux.HandleFunc("GET /api/publications/{code}/", apiPublications)
 	mux.HandleFunc("GET /api/publications_index/{code}", apiPublicationIndex)
 	mux.HandleFunc("GET /api/pdf/{id}", apiPDF)
@@ -57,6 +58,8 @@ func handler() http.Handler {
 	mux.HandleFunc("POST /api/updateCatalog", apiUpdateCatalog)
 	mux.HandleFunc("GET /api/languages", apiLanguages)
 	mux.HandleFunc("GET /api/daily/{date}", daily)
+	mux.HandleFunc("GET /api/search", apiSearch)
+	mux.HandleFunc("GET /api/search/{id}", apiSearchArticle)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'")

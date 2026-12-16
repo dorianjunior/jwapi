@@ -13,6 +13,8 @@ webui/html/*
 !webui/html/static/
 webui/html/static/*
 !webui/html/static/app.js
+!webui/html/static/search.mjs
+!webui/html/static/library.mjs
 !webui/html/static/styles.css
 !webui/html/static/landscape.svg
 !webui/html/static/nwt.jpg

@@ -2,6 +2,7 @@
 package jwhttp
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -26,11 +27,19 @@ var client = &http.Client{Timeout: 90 * time.Second, CheckRedirect: func(req *ht
 }}
 
 func Download(address string, dst io.Writer, limit int64) error {
+	return DownloadContext(context.Background(), address, dst, limit)
+}
+
+func DownloadContext(ctx context.Context, address string, dst io.Writer, limit int64) error {
 	u, err := url.Parse(address)
 	if err != nil || !trusted(u) {
 		return errors.New("origem não autorizada")
 	}
-	resp, err := client.Get(address)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

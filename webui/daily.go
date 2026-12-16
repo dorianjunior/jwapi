@@ -72,6 +72,19 @@ func fetchDaily(base string, d time.Time) (dailyReading, error) {
 	return parseDaily(doc, d.Format(time.DateOnly))
 }
 
+type wolLocale struct{ language, library string }
+
+var wolLocales = map[string]wolLocale{
+	"T": {"pt", "r5/lp-t"},
+	"E": {"en", "r1/lp-e"},
+	"S": {"es", "r4/lp-s"},
+	"F": {"fr", "r30/lp-f"},
+}
+
+func (l wolLocale) path(view string) string {
+	return "/" + l.language + "/wol/" + view + "/" + l.library
+}
+
 func daily(w http.ResponseWriter, r *http.Request) {
 	date := r.PathValue("date")
 	d, err := time.Parse(time.DateOnly, date)
@@ -80,8 +93,8 @@ func daily(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	lang := string(helpers.Get("lang"))
-	base := map[string]string{"T": "pt/wol/h/r5/lp-t", "E": "en/wol/h/r1/lp-e", "S": "es/wol/h/r4/lp-s", "F": "fr/wol/h/r30/lp-f"}[lang]
-	if base == "" {
+	locale, ok := wolLocales[lang]
+	if !ok {
 		http.Error(w, "Texto diário indisponível neste idioma.", 404)
 		return
 	}
@@ -91,7 +104,7 @@ func daily(w http.ResponseWriter, r *http.Request) {
 		respond(w, reading)
 		return
 	}
-	reading, err = fetchDaily(base, d)
+	reading, err = fetchDaily(strings.TrimPrefix(locale.path("h"), "/"), d)
 	if err != nil {
 		// Earlier versions cached just the verse. Keep it readable offline.
 		if cached := helpers.Get(key); len(cached) > 0 {

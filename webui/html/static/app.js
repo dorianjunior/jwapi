@@ -1,4 +1,5 @@
-'use strict';
+import {buildLibrary,openLibrary,searchBooks} from './library.mjs';
+import {initSearch} from './search.mjs';
 const $ = id => document.getElementById(id);
 const icons = {
   home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
@@ -9,7 +10,8 @@ const icons = {
   left:'M15 5 8 12 15 19',right:'M9 5 16 12 9 19',
   sun:'M17 12A5 5 0 1 1 7 12 5 5 0 1 1 17 12M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',
   refresh:'M20 5V11H14 M20 11A8 8 0 1 0 19 17',
-  edit:'M13 4H4V20H20V12M17 3L21 7 12 16 8 16 8 12Z'
+  edit:'M13 4H4V20H20V12M17 3L21 7 12 16 8 16 8 12Z',
+  magnifier:'M11 3A8 8 0 1 0 11 19 8 8 0 0 0 11 3M16.5 16.5 21 21'
 };
 for (const el of document.querySelectorAll('[data-icon]')) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -37,7 +39,7 @@ const pad = n => String(n).padStart(2,'0');
 const iso = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 const month = d => iso(d).slice(0,7).replace('-','');
 const now = new Date();
-let day = new Date(now), generation=0, language='T', books=[], filtered=[], limit=0;
+let day = new Date(now), generation=0, language='T';
 let reader, selected, editing, lastIndex, color='yellow';
 const validRoute = /^#read\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.:-]+)?)?$/;
 
@@ -52,6 +54,7 @@ function row(parent,title,href,icon) {
     link.prepend(image);
   }
   parent.append(link);
+  return link;
 }
 function toggleComment(open) {
   $('dailyComment').hidden=!open;
@@ -101,33 +104,105 @@ function agenda() {
 }
 $('meetingMonth').onchange=agenda;
 
-function moreResults() {
-  for (const book of filtered.slice(limit,limit+70)) row($('results'),book.title,'#read/'+book.code);
+let catalog,section,filtered=[],limit=0;
+const results=$('results');
+
+function moreResults(){
+  for(const book of filtered.slice(limit,limit+70)){
+    const reference=language==='T'&&{it:'estudo-perspicaz',nwtstg:'glossario'}[book.code];
+    const href=reference?'#library/'+reference:'#read/'+book.code+(book.file?'/'+book.file:'');
+    const title=book.file||$('search').value.trim()?book.title:book.shortTitle||book.title;
+    const link=row(results,title,href);
+    if(!book.file){
+      const detail=document.createElement('span');
+      detail.className='book-detail';
+      detail.textContent=book.code+(book.year&&!book.code.includes('_')?' · '+book.year:'');
+      link.append(detail);
+      link.title=book.title;
+    }
+  }
   limit+=70;
   $('nextResults').hidden=limit>=filtered.length;
 }
+
 function filterBooks(){
-  const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const q=clean($('search').value.trim());
-  filtered=books.filter(b=>clean(b.title+' '+b.code).includes(q));
-  $('status').textContent=filtered.length+' resultados no catálogo. A disponibilidade em EPUB varia por edição.';
-  $('results').replaceChildren();
+  if(!section)return;
+  const q=$('search').value.trim();
+  results.replaceChildren();
+  results.classList.toggle('directory',!q&&section.children.size>0);
+  results.classList.toggle('letters',!q&&Boolean(section.reference));
+  if(!q){
+    for(const child of section.children.values()){
+      row(results,child.title,child.href,section.reference?null:child.icon);
+    }
+  }
+  filtered=q?searchBooks(section,q):section.books;
+  $('status').textContent=q?(filtered.length===1?'1 resultado':filtered.length+' resultados'):
+    !results.childElementCount&&!filtered.length?'Nenhuma publicação disponível neste idioma.':'';
   limit=0;
   moreResults();
 }
-$('search').oninput=filterBooks;
+
+$('search').oninput=()=>{
+  const query=$('search').value;
+  history.replaceState(null,'',section.href+(query?'?q='+encodeURIComponent(query):''));
+  filterBooks();
+};
 $('nextResults').onclick=moreResults;
+results.addEventListener('click',event=>{
+  const link=event.target.closest('a');
+  if(link?.hash.startsWith('#read/')){
+    $('readerBack').href=location.hash;
+    $('readerBack').textContent='← '+section.title;
+  }
+});
+
 async function library(refresh=false){
-  $('status').textContent='Consultando o catálogo… O primeiro download pode levar alguns instantes.';
-  $('refresh').disabled=true;
-  try {
+  const gen=generation;
+  const [hash,query]=location.hash.split('?');
+  const path=hash.split('/').slice(1);
+  const crumbs=$('libraryPath');
+  crumbs.hidden=true;
+  results.replaceChildren();
+  $('nextResults').hidden=true;
+  $('search').disabled=$('refresh').disabled=true;
+  $('search').value=new URLSearchParams(query).get('q')||'';
+  $('status').textContent=!catalog||refresh?'Consultando o catálogo… O primeiro download pode levar alguns instantes.':'Carregando…';
+  try{
     if(refresh)await api('updateCatalog','');
-    books=await api('publicationList');
+    if(!catalog||refresh){
+      const books=await api('publicationList');
+      if(gen!==generation)return;
+      catalog=buildLibrary(books,language);
+    }
+    const trail=await openLibrary(catalog,path,api);
+    if(gen!==generation)return;
+    section=trail.at(-1);
+    crumbs.replaceChildren();
+    for(const part of trail){
+      const el=document.createElement(part===section?'span':'a');
+      if(part!==section)el.href=part.href;
+      else el.setAttribute('aria-current','page');
+      el.textContent=part.title;
+      crumbs.append(el);
+    }
+    crumbs.hidden=section===catalog;
+    document.title='JW Study · '+section.title;
+    $('search').disabled=Boolean(section.reference);
+    $('search').hidden=Boolean(section.reference);
+    $('search').placeholder=section===catalog?'Pesquisar por título ou código':'Pesquisar em '+section.title;
     filterBooks();
-  } catch(err){$('status').textContent=err.message;}
-  finally{$('refresh').disabled=false;}
+  }catch(err){
+    if(gen!==generation)return;
+    if(refresh&&section)filterBooks();
+    else if(path.length)row(results,'Voltar às publicações','#library');
+    $('status').textContent=err.message;
+  }finally{
+    $('refresh').disabled=false;
+  }
 }
 $('refresh').onclick=()=>library(true);
+const searchTab=initSearch(api);
 async function settings(){
   $('settingsStatus').textContent='Carregando idiomas…';
   const langs=await api('languages');
@@ -143,7 +218,7 @@ $('language').onchange=async e=>{
     await save('lang',e.target.value);
     language=e.target.value;
     lastIndex=null;
-    books=[];
+    catalog=section=null;
     $('settingsStatus').textContent='Idioma salvo.';
   }catch(err){$('settingsStatus').textContent=err.message;}
 };
@@ -299,8 +374,8 @@ async function route(){
   reader=null;
   $('highlight').hidden=true;
   $('editor').close();
-  const [name,...args]=location.hash.slice(1).split('/');
-  const id=['library','meetings','settings','read'].includes(name)?name:'home';
+  const [name,...args]=location.hash.slice(1).split('?')[0].split('/');
+  const id=['library','meetings','settings','read','pesquisa'].includes(name)?name:'home';
   for(const section of document.querySelectorAll('main > section'))section.hidden=section.id!==id;
   for(const a of document.querySelectorAll('.bar a:not(.brand)')){
     a.classList.toggle('active',a.hash==='#'+id||(id==='read'&&a.hash===(args[0]==='nwt'?'#read/nwt/biblebooknav.xhtml':'#library')));
@@ -308,7 +383,10 @@ async function route(){
   document.title='JW Study · '+(id==='read'?'Leitor':$(id).querySelector('h1').textContent);
   window.scrollTo(0,0);
   if(id==='read')return read(args[0],args[1],args[2],gen);
-  if(id==='library')return books.length?filterBooks():library();
+  $('readerBack').href='#library';
+  $('readerBack').textContent='← Publicações';
+  if(id==='library')return library();
+  if(id==='pesquisa')return searchTab.restore();
   if(id==='meetings')return agenda();
   if(id==='settings')return settings();
   showDay();
