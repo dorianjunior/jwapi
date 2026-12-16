@@ -20,9 +20,10 @@ up:
 down:
 	docker compose down
 
-# Legacy cross-platform packaging targets. Not used by Docker.
 android:
-	goprod -combo="android/386;android/amd64;android/arm;android/arm64;android/all" -tags="nogui" -shouldpkg=true -binname="jwstudy" -version="${VERSION}" -appurl="http://127.0.0.1:4365/"  -ldflags="-X main.dataDir=/data/data/x.x.jwstudy/ -X github.com/dorianjunior/jwapi/webui.SPort=4365"
+	./dist/android/build-apk.sh
+
+# Legacy cross-platform packaging targets. Not used by Docker.
 
 linux-lorca:
 	goprod -combo="linux/amd64;linux/arm;linux/arm64;linux/386" -binname="jwstudy-lorca" -tags="guilorca" -version="${VERSION}"

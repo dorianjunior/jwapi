@@ -2,6 +2,7 @@ package webui
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	htmldata "github.com/dorianjunior/jwapi/webui/html"
 	"io"
@@ -60,16 +61,27 @@ func handler() http.Handler {
 	mux.HandleFunc("GET /api/daily/{date}", daily)
 	mux.HandleFunc("GET /api/search", apiSearch)
 	mux.HandleFunc("GET /api/search/{id}", apiSearchArticle)
+	// Set by the Android app, where other apps can reach the loopback port.
+	token := os.Getenv("JW_TOKEN")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
 		host, port, err := net.SplitHostPort(r.Host)
 		if err != nil || (host != "127.0.0.1" && host != "localhost") || port != strconv.Itoa(Port) {
 			http.Error(w, "Host inválido", 403)
 			return
+		}
+		if token != "" {
+			cookie, err := r.Cookie("jw_token")
+			if err != nil || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(token)) != 1 {
+				http.Error(w, "Acesso local protegido", 403)
+				return
+			}
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/ping" {
 			origin := r.Header.Get("Origin")

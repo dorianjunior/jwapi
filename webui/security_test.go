@@ -30,6 +30,9 @@ func TestLocalAPI(t *testing.T) {
 		{"POST", "/api/db/set/note:2026:T:test", "localhost:8080", "", strings.Repeat("x", 257<<10), true, 413},
 		{"GET", "/api/publications/nwt/config.json", "localhost:8080", "", "", true, 400},
 		{"GET", "/api/db/set/lang?E", "localhost:8080", "", "", true, 404},
+		{"GET", "/static/nwt.jpg", "localhost:8080", "", "", false, 200},
+		{"GET", "/static/icons/chevron-down.svg", "localhost:8080", "", "", false, 200},
+		{"GET", "/api/ping", "localhost:8080", "", "", false, 200},
 	} {
 		req := httptest.NewRequest(tc.method, "http://"+tc.host+tc.path, strings.NewReader(tc.value))
 		if tc.header {
@@ -43,6 +46,10 @@ func TestLocalAPI(t *testing.T) {
 		}
 		if w.Header().Get("Content-Security-Policy") == "" {
 			t.Error("missing CSP")
+		}
+		// Other sites must not detect the app by embedding its files.
+		if w.Header().Get("Cross-Origin-Resource-Policy") != "same-origin" {
+			t.Errorf("%s %s: missing resource policy", tc.method, tc.path)
 		}
 	}
 	if string(helpers.Get("lang")) != "T" {

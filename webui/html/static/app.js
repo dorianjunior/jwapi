@@ -56,6 +56,11 @@ function row(parent,title,href,icon) {
   parent.append(link);
   return link;
 }
+function markCurrent(link,current) {
+  link.classList.toggle('active',current);
+  if(current)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+}
 function toggleComment(open) {
   $('dailyComment').hidden=!open;
   $('more').setAttribute('aria-expanded',String(open));
@@ -65,7 +70,10 @@ $('more').onclick=()=>toggleComment($('dailyComment').hidden);
 async function showDay() {
   const date=iso(day);
   const gen=generation;
-  $('today').textContent=day.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('today').textContent=day.toLocaleDateString('pt-BR',{
+    weekday:'long',day:'numeric',month:'long',
+    year:day.getFullYear()===new Date().getFullYear()?undefined:'numeric'
+  });
   toggleComment(false);
   $('dailyComment').textContent='';
   $('more').hidden=true;
@@ -322,15 +330,17 @@ async function read(code,file,anchor,gen){
       $('studyViews').hidden=false;
       $('studyText').href='#read/'+code+'/estudo';
       $('studyPDF').href='#read/'+code+'/pdf';
-      $('studyText').classList.toggle('active',mode==='text');
-      $('studyPDF').classList.toggle('active',mode==='pdf');
+      markCurrent($('studyText'),mode==='text');
+      markCurrent($('studyPDF'),mode==='pdf');
     }
     const data=lastIndex?.code===code && lastIndex.mode===mode
       ?lastIndex:await api('publications_index/'+code+'?format='+mode);
     if(gen!==generation)return;
+    // EPUB titles end with the internal code, such as "(lff-T)".
+    data.title=data.title.replace(/\s*\([a-zA-Z0-9]+-[A-Z0-9]+\)$/,'');
     if(isStudy){
-      $('studyText').classList.toggle('active',!data.pdf);
-      $('studyPDF').classList.toggle('active',Boolean(data.pdf));
+      markCurrent($('studyText'),!data.pdf);
+      markCurrent($('studyPDF'),Boolean(data.pdf));
     }
     if(data.pdf){
       $('title').textContent=data.title;
@@ -378,7 +388,7 @@ async function route(){
   const id=['library','meetings','settings','read','pesquisa'].includes(name)?name:'home';
   for(const section of document.querySelectorAll('main > section'))section.hidden=section.id!==id;
   for(const a of document.querySelectorAll('.bar a:not(.brand)')){
-    a.classList.toggle('active',a.hash==='#'+id||(id==='read'&&a.hash===(args[0]==='nwt'?'#read/nwt/biblebooknav.xhtml':'#library')));
+    markCurrent(a,a.hash==='#'+id||(id==='read'&&a.hash===(args[0]==='nwt'?'#read/nwt/biblebooknav.xhtml':'#library')));
   }
   document.title='JW Study · '+(id==='read'?'Leitor':$(id).querySelector('h1').textContent);
   window.scrollTo(0,0);

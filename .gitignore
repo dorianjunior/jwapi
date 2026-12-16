@@ -2,7 +2,7 @@ dist/out
 packrd
 *-packr.go
 jwapi
-main
+/main
 tmp/
 build/
 *.deb

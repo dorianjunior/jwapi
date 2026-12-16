@@ -44,23 +44,6 @@ goprod \
     -package=false \
     -tags="nogui"
 
-if [[ "X$SKIPANDROID" == "X" ]];
-then
-    echo "/ android builds - daemon (custom location) + NDK"
-    # Android Version
-    AV=21
-    # NDK downloaded in android studio -> tools? -> sdk manager
-    NDKV=$(ls ~/Android/Sdk/ndk/* -d | tr "/" "\n" | tail -1)
-    NDK=~/Android/Sdk/ndk/$NDKV/toolchains/llvm/prebuilt/linux-x86_64/bin
-    goprod \
-        -combo="android/arm;android/386;android/arm64;android/amd64" \
-        -binname="jwstudy" \
-        -version="$vcode" \
-        -ldflags="-X main.dataDir=/data/data/x.x.jwstudy/ -X github.com/dorianjunior/jwapi/webui.SPort=8080" \
-        -ndk="$NDK" \
-        -tags="nogui" \
-        -package=false
-fi
 echo "===== Packaging"
 echo "/ Packaging for Ubuntu Touch"
 mkdir -p $goprodbuilds/click
@@ -87,43 +70,6 @@ echo "\_ DONE"
 if [[ "X$SKIPANDROID" == "X" ]];
 then
     echo "/ Packaging for android"
-    mkdir -p $goprodbuilds/apk/
-    for arch in arm64 arm amd64 386 all
-    do
-        echo -n -e "|- bin/jwstudy.android.$arch.apk.........." | head -c 34
-        cd "$goprodbuilds"
-        cp ../dist/android android-target-$arch -r
-        cd android-target-$arch
-        touch "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/x86_64/jwlib.bin"
-        touch "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/x86/jwlib.bin"
-        touch "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/armeabi-v7a/jwlib.bin"
-        touch "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/arm64-v8a/jwlib.bin"
-        case $arch in
-        "amd64")
-            cp "$goprodbuilds/bin/jwstudy_android_amd64" "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/x86_64/jwlib.bin"
-            ;;
-        "386")
-            cp "$goprodbuilds/bin/jwstudy_android_386"   "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/x86/jwlib.bin"
-            ;;
-        "arm")
-            cp "$goprodbuilds/bin/jwstudy_android_arm"   "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/armeabi-v7a/jwlib.bin"
-            ;;
-        "arm64")
-            cp "$goprodbuilds/bin/jwstudy_android_arm64" "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/arm64-v8a/jwlib.bin"
-            ;;
-        "all")
-            cp "$goprodbuilds/bin/jwstudy_android_amd64" "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/x86_64/jwlib.bin"
-            cp "$goprodbuilds/bin/jwstudy_android_386"   "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/x86/jwlib.bin"
-            cp "$goprodbuilds/bin/jwstudy_android_arm"   "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/armeabi-v7a/jwlib.bin"
-            cp "$goprodbuilds/bin/jwstudy_android_arm64" "$goprodbuilds/android-target-$arch/app/src/main/resources/lib/arm64-v8a/jwlib.bin"
-            ;;
-        esac
-        chmod +x $(find . -name jwlib.bin)
-        sed -i 's/BUILD_VERSION_CODE/'$vcode'/g' app/build.gradle
-        ./gradlew build
-        cp ./app/build/outputs/apk/debug/app-debug.apk "$goprodbuilds/apk/jwstudy.android.$arch.apk"
-        ok
-    done
-    echo "\_ OK"
+    "$root/android/build-apk.sh"
 fi
 echo "DONE! Everything is inside build/"

@@ -4,6 +4,7 @@ import (
 	"github.com/dorianjunior/jwapi/gui"
 	"github.com/dorianjunior/jwapi/helpers"
 	"github.com/dorianjunior/jwapi/webui"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -42,5 +43,19 @@ func main() {
 		log.Fatal(err)
 	}
 	defer shutdown()
+	if os.Getenv("JW_PARENT_PIPE") == "1" {
+		// The Android app waits for this line and holds our stdin open while it lives.
+		os.Stdout.WriteString("JW_READY\n")
+		go exitWithParent()
+	}
 	gui.Start()
+}
+
+// exitWithParent stops the server when the app dies, so it cannot outlive its access token.
+func exitWithParent() {
+	io.Copy(io.Discard, os.Stdin)
+	log.SetOutput(io.Discard) // The output pipe is gone too; writing to it would kill us before cleanup.
+	if self, err := os.FindProcess(os.Getpid()); err == nil {
+		self.Signal(os.Interrupt)
+	}
 }

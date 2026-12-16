@@ -23,14 +23,14 @@ export function initSearch(api) {
     try {
       const article = await api('search/' + hit.id);
       box.replaceChildren();
-      if (article.title) {
+      const body = document.createElement('div');
+      // Only the server's allowlisted, reconstructed article enters this sink.
+      body.innerHTML = article.body;
+      if (article.title && !body.querySelector('h1')) {
         const heading = document.createElement('h2');
         heading.textContent = article.title;
         box.append(heading);
       }
-      const body = document.createElement('div');
-      // Only the server's allowlisted, reconstructed article enters this sink.
-      body.innerHTML = article.body;
       box.append(body);
       if (hit.anchor) box.querySelector('#epub-' + CSS.escape(hit.anchor))?.scrollIntoView();
     } catch (err) {
@@ -42,16 +42,17 @@ export function initSearch(api) {
   function renderHit(hit) {
     const wrap = document.createElement('div');
     wrap.className = 'searchHit';
-    const link = document.createElement('a');
-    link.href = '#pesquisa';
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.setAttribute('aria-expanded', 'false');
     link.textContent = hit.title;
     const box = document.createElement('div');
     box.className = 'searchArticle';
     box.hidden = true;
-    link.onclick = event => {
-      event.preventDefault();
-      if (!box.hidden) { box.hidden = true; return; }
-      box.hidden = false;
+    link.onclick = () => {
+      box.hidden = !box.hidden;
+      link.setAttribute('aria-expanded', String(!box.hidden));
+      if (box.hidden) return;
       if (!box.childElementCount || box.dataset.failed) {
         delete box.dataset.failed;
         box.replaceChildren();
@@ -106,7 +107,7 @@ export function initSearch(api) {
       for (const hit of result.items || []) hits.append(renderHit(hit));
       shownItems += result.items?.length || 0;
       status.textContent = total
-        ? (total === 1 ? '1 resultado' : total + ' resultados') +
+        ? (total === 1 ? '1 resultado' : total.toLocaleString('pt-BR') + ' resultados') +
           (result.citation ? ' · referência exata acima' : '')
         : result.citation ? 'Referência exata acima.' : 'Nenhum resultado encontrado.';
       more.hidden = !(result.items?.length && shownItems < total);
